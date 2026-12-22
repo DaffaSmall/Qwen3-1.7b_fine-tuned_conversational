@@ -12,7 +12,7 @@ import re
 import time
 import torch
 from datasets import load_dataset, load_from_disk
-from huggingface_hub import login, snapshot_download
+from huggingface_hub import HfApi, login, snapshot_download
 from transformers import DataCollatorForSeq2Seq, TrainerCallback
 from trl import SFTConfig, SFTTrainer
 
@@ -353,4 +353,16 @@ else:
         tokenizer.save_pretrained(CFG["final"])
         if PUSH:
             trainer.push_to_hub()
+            if trainer.state.global_step >= trainer.state.max_steps:
+                HfApi().upload_file(
+                    path_or_fileobj=json.dumps(
+                        {
+                            "global_step": trainer.state.global_step,
+                            "max_steps": trainer.state.max_steps,
+                        }
+                    ).encode("utf-8"),
+                    path_in_repo="last-checkpoint/trainer_state.json",
+                    repo_id=CFG["hub"],
+                    repo_type="model",
+                )
     trainer.accelerator.wait_for_everyone()
