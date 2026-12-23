@@ -26,6 +26,7 @@ from .config import (
     MAX_TOKENS,
     NAME_ONLY_RE,
     P_CHAT_WITH_TOOLS,
+    P_LONG_WITH_TOOLS,
     SPEAKER_LINE_RE,
     SPECIAL,
     STUDIO_TOOL_NAMES,
@@ -597,6 +598,7 @@ def emit_chat(
     force_tools=False,
     check_tone=False,
     allow_long_fmt=False,
+    p_tools: Optional[float] = None,
 ):
     """Validate one plain chat. Returns a dataset row, or None if rejected."""
     msgs = [dict(m) for m in msgs if m["role"] != "system"]
@@ -611,16 +613,13 @@ def emit_chat(
     if not is_english_text(msgs[0]["content"]):
         drop(source, "non_english")
         return None
-    use_tools = force_tools or (allow_tools and (random.random() < P_CHAT_WITH_TOOLS))
-    tools = (
-        (
-            list(STUDIO_TOOLS)
-            if force_tools
-            else random.sample(STUDIO_TOOLS, random.randint(1, len(STUDIO_TOOLS)))
-        )
-        if use_tools
-        else None
+    prob = (
+        p_tools
+        if p_tools is not None
+        else (P_LONG_WITH_TOOLS if allow_long_fmt else P_CHAT_WITH_TOOLS)
     )
+    use_tools = force_tools or (allow_tools and (random.random() < prob))
+    tools = list(STUDIO_TOOLS) if use_tools else None
     st = _pick_studio_sys() if use_tools else pick_system(CHAT_SYS)
     if st:
         msgs.insert(0, {"role": "system", "content": st})

@@ -10,7 +10,8 @@ TEACHER_REPO = "unsloth/Qwen3-4B-Instruct-2507-GGUF"
 TEACHER_FILE = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
 MAX_TOKENS = 4000  # headroom: train_qwen3.align_think adds tokens, training cuts at 4096
 SEED = 42
-P_CHAT_WITH_TOOLS = 0.08
+P_CHAT_WITH_TOOLS = 0.30
+P_LONG_WITH_TOOLS = 0.55
 TOOL_RESPONSE_MAX_CHARS = 6000
 
 _WS_TOOL = {

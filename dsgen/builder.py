@@ -63,7 +63,7 @@ def run_build(preset: Dict[str, Any], synth_path: str) -> None:
                 "agentlans/Conversational-Reasoning-Topical-Chat",
                 "topical_chat",
                 caps["topical_chat"],
-                False,
+                True,
             ),
         ),
         (

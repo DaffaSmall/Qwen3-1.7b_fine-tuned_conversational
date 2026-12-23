@@ -10,6 +10,8 @@ import re
 
 import torch
 
+from dsgen.config import STUDIO_TOOLS
+
 MODEL_PATH = os.environ.get("EVAL_MODEL", "qwen3-1.7b-final-lora")
 
 SYSTEM_PROMPT = (
@@ -83,6 +85,14 @@ PROBES = [
     (True, BASH_TOOLS, "terminal", "find all .log files in logs folder using bash"),
     (True, BASH_TOOLS, "terminal", "check disk space on / using bash"),
 ]
+
+# Explanations that must be answered directly even though tools are attached.
+CONCEPT_PROBES = [
+    "explain in detail how sourdough fermentation works from starter to baking",
+    "can you explain how transformers work in machine learning?",
+    "mechanical vs membrane keyboards, what's the actual difference?",
+]
+CONCEPT_SAMPLES = 3
 
 
 def load_model():
@@ -189,13 +199,34 @@ def main():
     )
     isms += len(AI_ISM_RE.findall(tool_reply)) + len(AI_ISM_RE.findall(long_reply))
 
+    # Same tool schemas Unsloth Studio sends, with and without a system prompt.
+    concept_calls = concept_total = 0
+    print()
+    for question in CONCEPT_PROBES:
+        for use_system in (False, True):
+            messages = ([system] if use_system else []) + [{"role": "user", "content": question}]
+            replies = [
+                generate(model, tokenizer, messages, STUDIO_TOOLS, 0.7, max_new_tokens=450)
+                for _ in range(CONCEPT_SAMPLES)
+            ]
+            fired = sum("<tool_call>" in reply for reply in replies)
+            concept_calls += fired
+            concept_total += len(replies)
+            isms += sum(len(AI_ISM_RE.findall(reply)) for reply in replies)
+            words = [len(r.split()) for r in replies if "<tool_call>" not in r]
+            print(
+                f"[{'FAIL(tool)' if fired else 'PASS':10s}] {question[:38]:38s} "
+                f"system={'yes' if use_system else 'no '} calls={fired}/{len(replies)} words={words}"
+            )
+
     expected_tools = sum(1 for probe in PROBES if probe[2])
     should_not_call = sum(1 for probe in PROBES if probe[0] and not probe[2])
     print(f"\n[tool_reply] {tool_reply[:160]}")
     print(f"[think_on  ] {thinking_reply[:160]}")
     print(f"[long_check] words={len(long_reply.split())} | {long_reply[:260]}")
     print(
-        f"SCORE: tools={tool_passes}/{expected_tools} | false_tools={false_calls}/{should_not_call} | isms={isms}"
+        f"SCORE: tools={tool_passes}/{expected_tools} | false_tools={false_calls}/{should_not_call} | "
+        f"concept_false_tools={concept_calls}/{concept_total} | isms={isms}"
     )
 
 

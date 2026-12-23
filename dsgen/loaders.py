@@ -135,7 +135,7 @@ def _iter_shp_rows(min_rep, max_rep, max_hist, src, check_tone=False, allow_long
                 if row := emit_chat(
                     [{"role": "user", "content": hist}, {"role": "assistant", "content": rep}],
                     src,
-                    allow_tools=False,
+                    allow_tools=True,
                     check_tone=check_tone,
                     allow_long_fmt=allow_long_fmt,
                 ):

@@ -175,6 +175,7 @@ args = SFTConfig(
     weight_decay=0.01,
     max_grad_norm=1.0,
     logging_steps=5 if TIMING else 25,
+    disable_tqdm=True,
     eval_strategy="no" if TIMING else "steps",
     eval_steps=CFG["eval_steps"],
     save_strategy="no" if TIMING else "steps",
